@@ -7,19 +7,12 @@ public class Command {
         this.args = args;
     }
 
-    public String getName() {
-        return name;
-    }
-
-    public String[] getArgs() {
-        return args;
-    }
+    public String getName() { return name; }
+    public String[] getArgs() { return args; }
 
     @Override
     public String toString() {
-        if (args.length == 0) {
-            return name;
-        }
+        if (args.length == 0) return name;
         return name + " " + String.join(" ", args);
     }
 }

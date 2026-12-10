@@ -1,4 +1,5 @@
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -9,18 +10,24 @@ import java.util.stream.Collectors;
 public class HomeScenario implements Iterable<Command> {
     private final List<Command> commands = new ArrayList<>();
 
-    // 2. Возможность добавить команду
-    public void add(Command command) {
-        commands.add(command);
+    public void add(Command command) { commands.add(command); }
+    public List<Command> getCommands() { return commands; }
+
+    public void remove(int index) {
+        if (index >= 0 && index < commands.size()) commands.remove(index);
     }
 
-    // 3. Реализация интерфейса Iterable
+    public void moveUp(int index) {
+        if (index > 0 && index < commands.size()) Collections.swap(commands, index, index - 1);
+    }
+
+    public void moveDown(int index) {
+        if (index >= 0 && index < commands.size() - 1) Collections.swap(commands, index, index + 1);
+    }
+
     @Override
-    public Iterator<Command> iterator() {
-        return commands.iterator();
-    }
+    public Iterator<Command> iterator() { return commands.iterator(); }
 
-    // 4.1. Какая команда в сценарии встречается наиболее часто
     public String mostPopularCommand() {
         return commands.stream()
                 .map(Command::getName)
@@ -31,41 +38,39 @@ public class HomeScenario implements Iterable<Command> {
                 .orElse(null);
     }
 
-    // 4.2. Список всех уникальных roomId, в которые добавлялись устройства
     public List<String> getUniqueRoomIdsWithDevices() {
         return commands.stream()
                 .filter(c -> c.getName().equals("addDevice") && c.getArgs().length >= 3)
-                .map(c -> c.getArgs()[2]) // 3-й аргумент (индекс 2) — это roomId
+                .map(c -> c.getArgs()[2])
                 .distinct()
                 .collect(Collectors.toList());
     }
 
-    // 4.3. Список команд, упорядоченный по частоте появления (от частых к редким)
-    public List<String> getCommandsSortedByFrequency() {
+    public Map<String, Long> getCommandFrequencies() {
         return commands.stream()
                 .map(Command::getName)
-                .collect(Collectors.groupingBy(Function.identity(), Collectors.counting()))
-                .entrySet().stream()
-                .sorted(Map.Entry.<String, Long>comparingByValue().reversed())
-                .map(Map.Entry::getKey)
-                .collect(Collectors.toList());
+                .collect(Collectors.groupingBy(Function.identity(), Collectors.counting()));
     }
 
-    // 4.4. Список уникальных deviceId, состояние которых менялось
     public List<String> getModifiedDeviceIds() {
         Set<String> modifyingActions = Set.of("turnOn", "turnOff", "setTemperature");
         return commands.stream()
                 .filter(c -> modifyingActions.contains(c.getName()) && c.getArgs().length >= 1)
-                .map(c -> c.getArgs()[0]) // 1-й аргумент (индекс 0) — это deviceId
+                .map(c -> c.getArgs()[0])
                 .distinct()
                 .collect(Collectors.toList());
     }
 
-    // 4.5. Среднее значение температуры, задаваемое термостатам
     public double getAverageTemperature() {
         return commands.stream()
                 .filter(c -> c.getName().equals("setTemperature") && c.getArgs().length >= 2)
-                .mapToInt(c -> Integer.parseInt(c.getArgs()[1])) // 2-й аргумент — температура
+                .mapToInt(c -> {
+                    try {
+                        return Integer.parseInt(c.getArgs()[1]);
+                    } catch (NumberFormatException e) {
+                        return 0;
+                    }
+                })
                 .average()
                 .orElse(0.0);
     }
